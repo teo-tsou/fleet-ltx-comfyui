@@ -18,4 +18,4 @@ helm:
       download:
         # false: the models come from the platform's model registry (attached at deploy; no internet from the app).
         # true: the fallback, a one-time fetch from Hugging Face at pinned commits with sha256 checks (README, step 3b).
-        enabled: false
+        enabled: true
