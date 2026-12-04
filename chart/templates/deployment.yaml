@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ltx.fullname" . }}
+  labels:
+    {{- include "ltx.labels" . | nindent 4 }}
+spec:
+  replicas: 1                     # one GPU, one volume: ComfyUI runs one queue
+  strategy:
+    type: Recreate                # the old pod frees the GPU and the volume before the new one starts
+  selector:
+    matchLabels:
+      {{- include "ltx.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ltx.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false     # ComfyUI never talks to Kubernetes
+      enableServiceLinks: false
+      {{- if and .Values.gpu.enabled .Values.gpu.runtimeClassName }}
+      runtimeClassName: {{ .Values.gpu.runtimeClassName }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if .Values.models.download.enabled }}
+      initContainers:
+        - name: fetch-models
+          image: {{ include "ltx.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "/opt/ltx/fetch_models.py"]
+          env:
+            - name: LTX_FETCH_SLOTS
+              value: {{ .Values.models.download.slots | quote }}
+            - name: HF_TOKEN_FILE
+              value: /run/secrets/hf/token
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            {{- toYaml .Values.models.download.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: hf-token
+              mountPath: /run/secrets/hf
+              readOnly: true
+      {{- end }}
+      containers:
+        - name: comfyui
+          image: {{ include "ltx.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: LTX_PORT
+              value: {{ .Values.comfyui.port | quote }}
+            - name: LTX_MAX_UPLOAD_MB
+              value: {{ .Values.comfyui.maxUploadMB | quote }}
+            - name: LTX_EXTRA_ARGS
+              value: {{ .Values.comfyui.extraArgs | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.comfyui.port }}
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: {{ .Values.comfyui.readOnlyRootFilesystem }}
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet:
+              path: /system_stats
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60        # up to 10 minutes for the first start (custom nodes, CUDA init)
+          readinessProbe:
+            httpGet:
+              path: /system_stats
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 4
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 10        # a long generation never restarts the pod
+          resources:
+            requests:
+              {{- toYaml .Values.resources.requests | nindent 14 }}
+            limits:
+              {{- toYaml .Values.resources.limits | nindent 14 }}
+              {{- if .Values.gpu.enabled }}
+              {{ .Values.gpu.resource }}: {{ .Values.gpu.count }}
+              {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "ltx.fullname" . }}-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shm.sizeLimit }}
+        {{- if .Values.models.download.enabled }}
+        - name: hf-token
+          secret:
+            secretName: {{ .Values.models.download.tokenSecret }}
+            optional: true              # the non-gated files need no token; a gated one fails with the reason
+            defaultMode: 0440               # readable by the pod's group (fsGroup) only
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

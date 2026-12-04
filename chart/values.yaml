@@ -1,0 +1,64 @@
+# Defaults for ltx-comfyui. On IntEdge, fleet.yaml sets image and models.download, and the platform's intedge-values
+# ConfigMap sets gpu, nodeSelector and tolerations at each deploy.
+
+image:
+  repository: ""          # e.g. registry.example/ltx-comfyui (required)
+  digest: ""              # sha256:<64 hex> of the pushed image (required: deployed by digest, never by tag)
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Standard GPU keys, filled by the platform (docs/gpu-agnostic-apps.md). LTX-2.5 in bf16 as the official workflows load
+# it needs a whole large GPU (the app asks for at least 80 GiB of GPU memory: an H100 NVL 94 GB fits).
+gpu:
+  enabled: true
+  resource: nvidia.com/gpu
+  count: 1
+  runtimeClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+resources:
+  requests:
+    cpu: "8"
+    memory: 48Gi
+    ephemeral-storage: 2Gi
+  limits:
+    cpu: "16"
+    memory: 96Gi           # the weights pass through host memory on load (about 70 GiB of safetensors)
+    ephemeral-storage: 8Gi
+
+# The app's volume: generated videos, uploads, ComfyUI's settings and, with the fallback, the fetched models (~76 GiB).
+persistence:
+  size: 150Gi
+  storageClassName: ""     # "" = the cluster's default StorageClass
+  accessMode: ReadWriteOnce
+  keep: true               # keep the volume (and the videos) when the app is removed; delete it by hand when done
+
+shm:
+  sizeLimit: 16Gi          # PyTorch shared memory
+
+comfyui:
+  port: 8188
+  maxUploadMB: 50          # largest image a user may upload for image-to-video
+  extraArgs: ""            # extra ComfyUI flags, e.g. "--reserve-vram 2"
+  readOnlyRootFilesystem: true
+
+models:
+  download:
+    enabled: false         # the fallback fetch (image/fetch_models.py); see fleet.yaml
+    tokenSecret: hf-token  # Secret in the app's namespace, key "token": a READ-ONLY Hugging Face token (gated LTX-2.5)
+    slots: ""              # comma-separated slots to fetch ("" = every file of models/manifest.json not in the registry)
+    resources:
+      requests: {cpu: 500m, memory: 512Mi}
+      limits: {cpu: "2", memory: 1Gi}
+
+service:
+  type: ClusterIP          # never exposed by the chart: open it through IntEdge (README, "Open ComfyUI")
+  port: 8188
+
+networkPolicy:
+  enabled: true            # ingress to the ComfyUI port only; no egress at all unless the fallback fetch is on
+
+podAnnotations: {}
+podLabels: {}

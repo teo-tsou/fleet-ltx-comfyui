@@ -1,0 +1,7 @@
+ComfyUI with LTX-2.5 is starting in namespace {{ .Release.Namespace }} (Service {{ include "ltx.fullname" . }}, port {{ .Values.service.port }}, ClusterIP: not exposed).
+{{- if .Values.models.download.enabled }}
+The fetch-models init container downloads the missing model files first (about 76 GiB); follow its log.
+{{- else }}
+Models: attach the registry models "ltx-2-5" and "gemma-enhancer" at deploy (README, step 3a).
+{{- end }}
+Open it from IntEdge: Edge apps, this app, Open (README, "Open ComfyUI"). Workflows: Workflow > Open > "LTX-2.5 official".

@@ -1,0 +1,21 @@
+# The IntEdge edge app definition (docs/edge-apps-publish.md). Keep defaultNamespace and releaseName the same in every
+# version: a new version then upgrades the running app in place and its volume (videos, fetched models) stays.
+defaultNamespace: ltx-comfyui
+helm:
+  releaseName: ltx-comfyui
+  chart: .
+  # The platform writes the GPU it chose on the target cluster (gpu.resource / count / runtimeClassName, nodeSelector,
+  # tolerations) into this ConfigMap at each deploy; Fleet merges it over the values below.
+  valuesFrom:
+    - configMapKeyRef:
+        name: intedge-values
+  values:
+    image:
+      # Set both after building and pushing the image (README, step 1). The chart refuses to render without a digest.
+      repository: ""
+      digest: ""
+    models:
+      download:
+        # false: the models come from the platform's model registry (attached at deploy; no internet from the app).
+        # true: the fallback, a one-time fetch from Hugging Face at pinned commits with sha256 checks (README, step 3b).
+        enabled: false

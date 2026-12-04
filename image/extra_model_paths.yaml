@@ -1,0 +1,34 @@
+# Where ComfyUI looks for models (ComfyUI utils/extra_config.py). Searched in this order; a folder that does not exist
+# is simply empty. The image itself holds no model.
+
+# 1. The platform's model registry (IntEdge "app inputs"): each registry model attached at deploy is mounted READ-ONLY
+#    at /intedge/models/<slot> with the Hugging Face tree kept (diffusion_models/..., text_encoders/..., vae/...).
+#    The slot names are declared in chart/intedge-app.yaml.
+intedge_ltx_2_5:
+  base_path: /intedge/models/ltx-2-5
+  is_default: false
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+  latent_upscale_models: latent_upscale_models
+  loras: loras
+  model_patches: model_patches
+
+intedge_gemma_enhancer:
+  base_path: /intedge/models/gemma-enhancer
+  is_default: false
+  text_encoders: text_encoders
+
+# 2. The fallback: files fetched once into the app's own volume by the fetch-models init container (pinned commit,
+#    sha256 checked), and anything an administrator copies there. Also where the UI saves a model it is given.
+local_volume:
+  base_path: /data/models
+  is_default: true
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+  latent_upscale_models: latent_upscale_models
+  loras: loras
+  model_patches: model_patches
+  checkpoints: checkpoints
+  upscale_models: upscale_models

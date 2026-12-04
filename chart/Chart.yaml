@@ -1,0 +1,11 @@
+apiVersion: v2
+name: ltx-comfyui
+description: ComfyUI with Lightricks LTX-2.5 (text-to-video and image-to-video, with audio) as an IntEdge edge app
+type: application
+version: 0.1.0
+appVersion: "comfyui-v0.47.0_ltxvideo-v1.1.1"
+keywords: [comfyui, ltx, video, gpu]
+sources:
+  - https://github.com/Comfy-Org/ComfyUI
+  - https://github.com/Lightricks/ComfyUI-LTXVideo
+  - https://huggingface.co/Lightricks/LTX-2.5

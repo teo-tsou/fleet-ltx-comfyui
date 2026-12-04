@@ -1,0 +1,49 @@
+# Input of the lock (image/requirements.lock.txt). Regenerate the lock with tools/lock-requirements.sh after any change.
+# Every version that matters is pinned here; the lock pins every transitive dependency with its sha256.
+
+# PyTorch for CUDA 13.0 (ComfyUI v0.47.0 README: "cu130 or above is required on Nvidia 20 series and above").
+# Needs an NVIDIA driver R580 or newer on the GPU node. Taken by exact URL and sha256 from the PyTorch index (the
+# sha256 is the index's own); every other package comes from PyPI only, so no name can be shadowed by another index.
+torch @ https://download-r2.pytorch.org/whl/cu130/torch-2.14.1%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=5359b255ac68c0cabb8293952b38e00f0d1a570815cd87f19b61af702c071410
+torchvision @ https://download-r2.pytorch.org/whl/cu130/torchvision-0.29.1%2Bcu130-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=ce6b51d5ffad41eb1d22ff61cb304415a95c1bfa431dc00a80c8ece06822c3b7
+
+# ComfyUI v0.47.0 (commit 4ff9e8438fef74e5953a852e9ce22b738f0c837a), requirements.txt
+comfyui-frontend-package==1.59.15
+comfyui-workflow-templates==0.11.123
+comfyui-embedded-docs==0.5.18
+comfy-aimdo==0.6.0
+comfy-kitchen==0.2.42
+torchsde
+numpy>=1.25.0
+einops
+transformers>=4.50.3
+tokenizers>=0.13.3
+sentencepiece
+safetensors>=0.4.2
+aiohttp>=3.11.8
+yarl>=1.18.0
+pyyaml
+Pillow>=10.1.0
+scipy
+tqdm
+psutil
+alembic
+SQLAlchemy>=2.0.0
+filelock
+av>=17.1.0
+requests
+simpleeval>=1.0.0
+blake3
+kornia>=0.7.1
+spandrel
+pydantic~=2.0
+pydantic-settings~=2.0
+PyOpenGL>=3.1.8
+comfy-angle
+
+# ComfyUI-LTXVideo v1.1.1 (commit ced6bad92b82f90028e1e1fd5a37527302550fc5), requirements.txt
+colour-science>=0.4.4
+diffusers
+huggingface_hub>=0.25.2
+ninja~=1.11.1.4
+openimageio

@@ -1,0 +1,66 @@
+{
+  "_comment": "Every model file the two official LTX-2.5 workflows load, pinned to a Hugging Face commit. 'slot' is the registry model it belongs to (intedge-app.yaml inputs; mounted read-only at /intedge/models/<slot>/<path>); 'path' is the file inside that repository and inside the registry model (Import from Hugging Face keeps the tree). sha256 null = not readable without accepting the gated licence: tools/pin-hashes.py fills it with a read-only token; until then the fallback fetch takes it from Hugging Face's own LFS record at the pinned commit (over verified TLS) and refuses a file whose record it cannot read.",
+  "version": 1,
+  "files": [
+    {
+      "slot": "ltx-2-5",
+      "repo": "Lightricks/LTX-2.5",
+      "commit": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "path": "diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors",
+      "size": 42018190584,
+      "sha256": null,
+      "licence": "ltx-2.x-community-license-agreement",
+      "used_by": ["two-stage", "single-stage"]
+    },
+    {
+      "slot": "ltx-2-5",
+      "repo": "Lightricks/LTX-2.5",
+      "commit": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "path": "text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors",
+      "size": 26263858182,
+      "sha256": null,
+      "licence": "ltx-2.x-community-license-agreement",
+      "used_by": ["two-stage", "single-stage"]
+    },
+    {
+      "slot": "ltx-2-5",
+      "repo": "Lightricks/LTX-2.5",
+      "commit": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "path": "vae/ltx-2.5-video-vae-bf16.safetensors",
+      "size": 1472223346,
+      "sha256": null,
+      "licence": "ltx-2.x-community-license-agreement",
+      "used_by": ["two-stage", "single-stage"]
+    },
+    {
+      "slot": "ltx-2-5",
+      "repo": "Lightricks/LTX-2.5",
+      "commit": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "path": "vae/ltx-2.5-audio-vae-bf16.safetensors",
+      "size": 364866540,
+      "sha256": null,
+      "licence": "ltx-2.x-community-license-agreement",
+      "used_by": ["two-stage", "single-stage"]
+    },
+    {
+      "slot": "ltx-2-5",
+      "repo": "Lightricks/LTX-2.5",
+      "commit": "69ecadd4932572caf956135d41cbcdbd697aa442",
+      "path": "latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+      "size": 995778752,
+      "sha256": null,
+      "licence": "ltx-2.x-community-license-agreement",
+      "used_by": ["two-stage"]
+    },
+    {
+      "slot": "gemma-enhancer",
+      "repo": "Comfy-Org/gemma-4",
+      "commit": "63d0f7c476756b88910170c1df75e2384ea1af31",
+      "path": "text_encoders/gemma4_e2b_it_bf16.safetensors",
+      "size": 10278774160,
+      "sha256": "dcc3c8d27be2db2ef38b78d564ebfa1e92eb24665ed2751f2983275f03a067c8",
+      "licence": "apache-2.0",
+      "used_by": ["two-stage", "single-stage"]
+    }
+  ]
+}

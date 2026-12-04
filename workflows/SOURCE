@@ -1,0 +1,8 @@
+Official LTX-2.5 example workflows, unchanged, from
+https://github.com/Lightricks/ComfyUI-LTXVideo at tag v1.1.1, commit ced6bad92b82f90028e1e1fd5a37527302550fc5,
+directory example_workflows/2.5/. Copyright Lightricks, under the LTX-2 Community License Agreement (see that
+repository's LICENSE). SHA256SUMS records the files as fetched on 2026-12-04; tools/validate.py checks them.
+
+Both graphs do text-to-video AND image-to-video: in "Inputs", the switch "use image input" turns image-to-video on
+(load the first-frame image in the Load Image node). Leave "LTX API key" EMPTY: the prompt is then encoded locally by
+Gemma; a key would send it to LTX's hosted encoder (the app has no egress anyway).
