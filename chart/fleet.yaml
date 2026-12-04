@@ -12,8 +12,8 @@ helm:
   values:
     image:
       # Set both after building and pushing the image (README, step 1). The chart refuses to render without a digest.
-      repository: ""
-      digest: ""
+      repository: ghcr.io/teo-tsou/ltx-comfyui
+      digest: sha256:e9735a465f059d2d50976f515cd00cbe17b067271d12efdc4fd77ba74fd6aa3b
     models:
       download:
         # false: the models come from the platform's model registry (attached at deploy; no internet from the app).
