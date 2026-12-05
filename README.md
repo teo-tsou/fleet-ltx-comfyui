@@ -19,8 +19,8 @@ leaving the site.
 ```
 chart/                      the edge app: IntEdge reads chart/fleet.yaml
   fleet.yaml                namespace ltx-comfyui, release ltx-comfyui, reads the platform's intedge-values
-  intedge-app.yaml          the two registry model slots: ltx-2-5, gemma-enhancer
-  Chart.yaml values.yaml templates/ (Deployment, PVC, Service ClusterIP, NetworkPolicy)
+  Chart.yaml                the chart, and (annotation intedge.io/inputs) the two models with their Hugging Face source
+  values.yaml templates/    (Deployment, PVC, Service ClusterIP, NetworkPolicy)
 image/
   Dockerfile                base images by digest, ComfyUI + LTX nodes by commit, pip --require-hashes
   requirements.in           what is pinned by hand
@@ -89,28 +89,26 @@ A private repository is first connected under **Edge apps, Repositories**.
 
 The image holds no model. Two ways, the first preferred:
 
-**4a. From the platform's model registry (sovereign: imported once at the hub, verified, signed; no internet at the
-site).** Needs the hub's `backend.appInputs.hfImport` and `backend.appInputs.injection` values on (both are **off**
-on this hub as of 2026-12-04, and their drills are owed: a platform administrator's decision).
+**4a. From the platform's model registry, at deploy (sovereign: imported once at the hub, verified, signed; no
+internet at the site).** `chart/Chart.yaml` declares the two models and where they come from (annotation
+`intedge.io/inputs`: repository, full commit, files), so nobody looks up files by hand:
+
+| Model | Repository | Commit | Files |
+|---|---|---|---|
+| `ltx-2-5` (required) | `Lightricks/LTX-2.5` | `69ecadd4932572caf956135d41cbcdbd697aa442` | the distilled bf16 transformer, the Gemma 4 12B encoder, the video and audio VAEs, the x2 upscaler (5 files, 66.2 GiB) |
+| `gemma-enhancer` (optional) | `Comfy-Org/gemma-4` | `63d0f7c476756b88910170c1df75e2384ea1af31` | `text_encoders/gemma4_e2b_it_bf16.safetensors` (9.6 GiB) |
 
 1. Accept the LTX-2.x licence on <https://huggingface.co/Lightricks/LTX-2.5> with the account whose **read-only**
    token you will give (the repository is gated, auto-approved).
-2. Model registry, **Import from Hugging Face**, twice:
+2. At deploy (step 5), **Models and data** shows a row per model. A model not yet in the registry says so with an
+   **Import** button (a platform administrator): the token is asked only for the gated LTX-2.5, used once and never
+   stored; the progress shows in place; the model is attached when it is in the registry. The hub checks every file
+   against Hugging Face's own SHA-256 at that commit and signs the version. An import of the same repository, commit
+   and files already in the registry is used at once.
+3. The models appear read-only at `/intedge/models/ltx-2-5` and `/intedge/models/gemma-enhancer`, which
+   `image/extra_model_paths.yaml` reads.
 
-   | Name | Repository | Revision | Files (`include`) |
-   |---|---|---|---|
-   | `ltx-2-5` | `Lightricks/LTX-2.5` | `69ecadd4932572caf956135d41cbcdbd697aa442` | `diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors`, `text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors`, `vae/ltx-2.5-video-vae-bf16.safetensors`, `vae/ltx-2.5-audio-vae-bf16.safetensors`, `latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors` (66.2 GiB) |
-   | `gemma-enhancer` | `Comfy-Org/gemma-4` | `63d0f7c476756b88910170c1df75e2384ea1af31` | `text_encoders/gemma4_e2b_it_bf16.safetensors` (9.6 GiB) |
-
-   The hub checks every file against Hugging Face's own SHA-256 at that commit and signs the version.
-   **Limit of the web interface today:** its import dialog takes the whole repository; it has no file list. The whole
-   `Lightricks/LTX-2.5` repository is about 187 GiB (every variant), which every deploy would then load into the user
-   cluster. Use the API's `include` list instead (`POST /api/v1/artifacts/import/hf/plan` then
-   `POST /api/v1/artifacts/import/hf` with `repo`, `revision`, `token`, `include`, `name`, the plan's `commit` and its
-   licence words in `confirm_licence`), or add a file picker to the dialog first.
-3. At deploy (step 5), in **Models and data**, attach `ltx-2-5` to the slot `ltx-2-5` and `gemma-enhancer` to the slot
-   `gemma-enhancer`, received **in the IntEdge folder** (the default). They appear read-only at
-   `/intedge/models/ltx-2-5` and `/intedge/models/gemma-enhancer`, which `image/extra_model_paths.yaml` reads.
+The sources are used only from a version whose tag verified (signed by the key the administrator trusts for this app).
 
 **4b. The fallback: a one-time fetch into the app's volume.** For when 4a is not available. The init container
 `fetch-models` downloads only the files of `models/manifest.json` that the registry does not provide, from
@@ -119,7 +117,7 @@ SHA-256 checked before the file gets its name; ComfyUI does not start until ever
 re-hashed at every start. While it is on, the pod may reach public HTTPS addresses (the NetworkPolicy); off, it has no
 egress at all.
 
-1. Set `models.download.enabled: true` in `chart/fleet.yaml`, commit, sign and push a new version (`v0.1.1`).
+1. Set `models.download.enabled: true` in `chart/fleet.yaml`, commit, sign and push a new version.
 2. Run `python3 -I tools/pin-hashes.py` once (token typed at the prompt) to write the gated files' SHA-256 into
    `models/manifest.json`, commit, and rebuild the image (step 1). Until then the fetch reads Hugging Face's record of
    each file at the pinned commit, which needs the token at every start.

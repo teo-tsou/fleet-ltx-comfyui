@@ -3,7 +3,7 @@
 
 - workflows: valid JSON, unchanged against workflows/SHA256SUMS, every model file they load is in models/manifest.json
   under the ComfyUI folder its loader reads;
-- models/manifest.json: well formed, commits pinned (40 hex), sha256 64 hex or null, slots = intedge-app.yaml inputs;
+- models/manifest.json: well formed, commits pinned (40 hex), sha256 64 hex or null, slots and sources = chart/Chart.yaml's intedge.io/inputs;
 - image: both FROM lines pinned by digest, ComfyUI and LTX node commits 40 hex, every locked package hashed;
 - chart/fleet.yaml: the IntEdge rules this app relies on (namespace, releaseName, valuesFrom intedge-values in the
   release's namespace, nothing the platform refuses).
@@ -71,12 +71,40 @@ def check_workflows(files):
                     problems.append(f"workflows/{name}: {n['type']} loads {folder}/{v}, not in models/manifest.json")
 
 
+def declared_inputs():
+    """The models chart/Chart.yaml declares (annotation intedge.io/inputs), read without a YAML library:
+    {name: {"repo", "commit", "files"}}."""
+    text = open(p("chart/Chart.yaml"), encoding="utf-8").read()
+    m = re.search(r"^  intedge\.io/inputs: \|\n((?:    .*\n|\s*\n)+)", text, re.M)
+    if not m:
+        problems.append("chart/Chart.yaml: no annotation intedge.io/inputs")
+        return {}
+    out = {}
+    for block in re.split(r"^    - (?=name:)", m.group(1), flags=re.M)[1:]:
+        name = re.match(r"name:\s*([a-z0-9-]+)\s*$", block, re.M)
+        repo = re.search(r"^\s+huggingface:\s*(\S+)\s*$", block, re.M)
+        commit = re.search(r"^\s+revision:\s*(\S+)\s*$", block, re.M)
+        files = re.findall(r"^\s+- (\S+\.safetensors)\s*$", block, re.M)
+        if not (name and repo and commit and files):
+            problems.append(f"chart/Chart.yaml: an input without its name, huggingface, revision or files: {block[:60]!r}")
+            continue
+        if not HEX40.match(commit.group(1)):
+            problems.append(f"chart/Chart.yaml: {name.group(1)}: revision is not a full commit")
+        out[name.group(1)] = {"repo": repo.group(1), "commit": commit.group(1), "files": set(files)}
+    return out
+
+
 def check_inputs(files):
-    text = open(p("chart/intedge-app.yaml"), encoding="utf-8").read()
-    names = set(re.findall(r"^\s*-\s*name:\s*([a-z0-9-]+)\s*$", text, re.M))
+    decl = declared_inputs()
     slots = {f["slot"] for f in files}
-    if names != slots:
-        problems.append(f"intedge-app.yaml inputs {sorted(names)} != manifest slots {sorted(slots)}")
+    if set(decl) != slots:
+        problems.append(f"chart/Chart.yaml inputs {sorted(decl)} != manifest slots {sorted(slots)}")
+    for s in slots & set(decl):
+        mine = [f for f in files if f["slot"] == s]
+        want = {(f["repo"], f["commit"], f["path"]) for f in mine}
+        got = {(decl[s]["repo"], decl[s]["commit"], x) for x in decl[s]["files"]}
+        if want != got:
+            problems.append(f"chart/Chart.yaml: {s}'s source differs from models/manifest.json: {sorted(want ^ got)}")
     paths = open(p("image/extra_model_paths.yaml"), encoding="utf-8").read()
     for s in slots:
         if f"/intedge/models/{s}\n" not in paths:

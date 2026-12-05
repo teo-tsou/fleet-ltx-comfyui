@@ -2,10 +2,40 @@ apiVersion: v2
 name: ltx-comfyui
 description: ComfyUI with Lightricks LTX-2.5 (text-to-video and image-to-video, with audio) as an IntEdge edge app
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "comfyui-v0.47.0_ltxvideo-v1.1.1"
 keywords: [comfyui, ltx, video, gpu]
 sources:
   - https://github.com/Comfy-Org/ComfyUI
   - https://github.com/Lightricks/ComfyUI-LTXVideo
   - https://huggingface.co/Lightricks/LTX-2.5
+# IntEdge (docs/edge-apps-publish.md 1.2): the models this app uses and where they come from. At deploy, each one is a
+# row in "Models and data"; a model not yet in the hub's registry is imported there in one click (the token is asked
+# only for a gated model). Attached models are mounted read-only at /intedge/models/<name>, which
+# image/extra_model_paths.yaml reads. The revisions are full commits: a branch or a tag could move.
+annotations:
+  intedge.io/inputs: |
+    - name: ltx-2-5
+      kind: model
+      required: true
+      accepts: {format: safetensors, max_size: 80Gi}
+      description: "LTX-2.5 from Lightricks/LTX-2.5: distilled bf16 transformer, Gemma 4 12B encoder, video and audio VAEs, x2 upscaler"
+      source:
+        huggingface: Lightricks/LTX-2.5
+        revision: 69ecadd4932572caf956135d41cbcdbd697aa442
+        files:
+          - diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors
+          - text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors
+          - vae/ltx-2.5-video-vae-bf16.safetensors
+          - vae/ltx-2.5-audio-vae-bf16.safetensors
+          - latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    - name: gemma-enhancer
+      kind: model
+      required: false
+      accepts: {format: safetensors, max_size: 12Gi}
+      description: "Prompt enhancer gemma4_e2b_it_bf16 from Comfy-Org/gemma-4"
+      source:
+        huggingface: Comfy-Org/gemma-4
+        revision: 63d0f7c476756b88910170c1df75e2384ea1af31
+        files:
+          - text_encoders/gemma4_e2b_it_bf16.safetensors

@@ -1,5 +1,5 @@
 {
-  "_comment": "Every model file the two official LTX-2.5 workflows load, pinned to a Hugging Face commit. 'slot' is the registry model it belongs to (intedge-app.yaml inputs; mounted read-only at /intedge/models/<slot>/<path>); 'path' is the file inside that repository and inside the registry model (Import from Hugging Face keeps the tree). sha256 null = not readable without accepting the gated licence: tools/pin-hashes.py fills it with a read-only token; until then the fallback fetch takes it from Hugging Face's own LFS record at the pinned commit (over verified TLS) and refuses a file whose record it cannot read.",
+  "_comment": "Every model file the two official LTX-2.5 workflows load, pinned to a Hugging Face commit. 'slot' is the registry model it belongs to (chart/Chart.yaml, annotation intedge.io/inputs; mounted read-only at /intedge/models/<slot>/<path>); 'path' is the file inside that repository and inside the registry model (Import from Hugging Face keeps the tree). sha256 null = not readable without accepting the gated licence: tools/pin-hashes.py fills it with a read-only token; until then the fallback fetch takes it from Hugging Face's own LFS record at the pinned commit (over verified TLS) and refuses a file whose record it cannot read.",
   "version": 1,
   "files": [
     {
