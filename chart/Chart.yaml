@@ -2,7 +2,7 @@ apiVersion: v2
 name: ltx-comfyui
 description: ComfyUI with Lightricks LTX-2.5 (text-to-video and image-to-video, with audio) as an IntEdge edge app
 type: application
-version: 0.2.1
+version: 0.2.2
 appVersion: "comfyui-v0.47.0_ltxvideo-v1.1.1"
 keywords: [comfyui, ltx, video, gpu]
 sources:

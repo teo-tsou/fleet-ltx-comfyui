@@ -84,6 +84,11 @@ spec:
           image: {{ include "ltx.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+            # PyTorch 2.14 routes some GPU ops (the Gemma text encoder's bmm) to Triton kernels compiled at first use,
+            # which needs a C compiler; the image has none (no build tools at run time), so the first prompt failed with
+            # "Failed to find C compiler". Off: those ops run on PyTorch's built-in CUDA kernels.
+            - name: TORCH_DISABLE_NATIVE_JIT
+              value: "1"
             - name: LTX_PORT
               value: {{ .Values.comfyui.port | quote }}
             - name: LTX_MAX_UPLOAD_MB
